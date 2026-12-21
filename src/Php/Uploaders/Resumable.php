@@ -1,5 +1,5 @@
 <?php
-namespace Waxedphp\Waxedphp\Php;
+namespace Waxedphp\Waxedphp\Uploaders\Php;
 
 /*
  *
@@ -28,6 +28,10 @@ namespace Waxedphp\Waxedphp\Php;
  */
 
 class Resumable {
+
+  function __construct() {
+    die('deprecated');
+  }
 ////////////////////////////////////////////////////////////////////
 // THE FUNCTIONS
 ////////////////////////////////////////////////////////////////////

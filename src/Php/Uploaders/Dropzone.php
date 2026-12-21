@@ -32,6 +32,7 @@ class Dropzone {
   *
   */
   function __construct() {
+    die('deprecated');
     $reflect = new \ReflectionClass($this);
     $this->className = $reflect->getShortName();
   }

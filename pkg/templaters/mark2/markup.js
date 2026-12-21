@@ -85,7 +85,6 @@
 
     _Escape: function(str) {
       str = this._coerceToString(str);
-      return Mark._escapeHTML(str);
       if (hChars.test(str)) {
         return str
         .replace(rAmp, '&amp;')
