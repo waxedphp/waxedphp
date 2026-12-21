@@ -166,6 +166,10 @@
           case 'mark2+':
             return d._w(Mark.render(this.o[template], RECORD),d);
             break;
+          case 'mark2js':
+            if (typeof this.o[template] != 'function') return '';
+            return d._w(Mark.render(this.o[template], RECORD), d);
+            break;
           case 'nunjucks':
             return d._w(nunjucks.render(this.o[template], RECORD),d);
             //return nunjucks.render(template, RECORD);
@@ -206,6 +210,13 @@
             break;
           case 'mark2+':
             this.o[template] = tplText;
+            break;
+          case 'mark2js':
+            if (typeof tplText == 'function') {
+              this.o[template] = tplText;
+            } else {
+              console.error('mark2js: "' + template + '" is not precompiled; it cannot be compiled in the browser under CSP');
+            }
             break;
           case 'markdown':
             this.o[template] = d._w(markdown.toHTML(tplText));
@@ -265,6 +276,9 @@
           case 'mark2+':
             url = template+'.txt';
             break;
+          case 'mark2js':
+            this._lj(template, fThen);
+            return true;
           case 'nunjucks':
             url = template+'.njk';
             break;
@@ -285,6 +299,40 @@
         }).fail(function() {
           if(typeof(fThen)=='function')fThen(that);
         });
+      },
+      /***
+       * private function _lj
+       * loads a precompiled mark2 template: dir/name -> dir/assets/js/name.js
+       */
+      _lj:function(template, fThen){
+        var that = this;
+        var cut = template.lastIndexOf('/');
+        var dir = template.substring(0, cut + 1);
+        var name = template.substring(cut + 1);
+        var done = function(){ if(typeof(fThen)=='function')fThen(that); };
+
+        if (!/^[\w-]+$/.test(name)) {
+          console.error('mark2js: bad template name', template);
+          return done();
+        }
+        var s = document.createElement('script');
+        s.src = dir + 'assets/js/' + name + '.js?t=' + Date.now();
+        s.onload = function(){
+          var all = window.MarkTemplates || {};
+          if (typeof all[name] == 'function') {
+            that.o[template] = all[name];
+          } else {
+            console.error('mark2js: template not defined in', s.src);
+          }
+          s.remove();
+          done();
+        };
+        s.onerror = function(){
+          console.error('mark2js: cannot load', s.src);
+          s.remove();
+          done();
+        };
+        document.head.appendChild(s);
       },
       /***
        * has this template?

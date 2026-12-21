@@ -560,10 +560,10 @@ class Reaction {
     $s .= $this->base->plugin->JS() . "\n";
     if (is_array($js)) {
       foreach ($js as $script) {
-        $s .= '<script type="text/javascript" src="'.$script.'" ></script>'."\n";
+        $s .= '<script {csp-script-nonce} type="text/javascript" src="'.$script.'" ></script>'."\n";
       };
     }
-    $s .= '<script type="text/javascript">$( "#' . $id . '" ).' . $this->getPluginName() . '(' . json_encode($setup) . ');</script>';
+    $s .= '<script {csp-script-nonce} type="text/javascript">$( "#' . $id . '" ).' . $this->getPluginName() . '(' . json_encode($setup) . ');</script>';
     $mustache=new Mustache($this->getBase());
     $blocks = $this->getBlocks();
     $data = array_merge($blocks, $data);

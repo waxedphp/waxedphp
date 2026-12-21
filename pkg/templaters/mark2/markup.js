@@ -108,12 +108,17 @@
         .replace(rParagraphSep, '\\u2029');
     },
 
+    //_escapeSource: function(str) {
+    //  str = str.replace(/\s+/g, " ").replace(/>\s+</g, "><");
+    //  return '\'' + str + '\'';
+    //},
+
     _escapeSource: function(str) {
       str = str.replace(/\s+/g, " ").replace(/>\s+</g, "><");
+      // Escape backslashes first, then apostrophes, so the text is a valid JS string.
+      str = str.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
       return '\'' + str + '\'';
     },
-
-
 
     // Shallow-copy an object.
     _copy: function(a, b) {
@@ -687,6 +692,7 @@
       return xtree;
     },
     p: function(value, flags, io) {
+      var s;
       if (flags & 16) { //unsafe
         s = (value);
       } else {
@@ -723,7 +729,7 @@
 
       if (io.mark._isScalar(xtree)) {
         s = this.p(xtree, flags, io);
-      } else if ((io.mark._isArray(xtree)) && (flags & 8) && (key == '@current')) {
+      } else if ((io.mark._isArray(xtree)) && (flags & 8)) {// && (key == '@current')???
         s = this.p(xtree[io._index_], flags, io);
       } else {
         //console.log('WRONG', path, xtree, typeof xtree);
@@ -867,7 +873,7 @@
         n++; // entry point
         entryPoint = true;
         path = '';
-        template = template.replace(/\'/g, "\\\'");
+        //template = template.replace(/\'/g, "\\\'");
       }
 
       // Match all tags like "{{...}}".
@@ -912,7 +918,14 @@
     };
 
   Mark.render = function(_script_, context) {
-    var ff = new Function(_script_);
+    var ff;
+    if (typeof _script_ == 'function') {
+      ff = _script_;
+    } else if (typeof _script_ == 'string') {
+      ff = new Function(_script_);
+    } else {
+      return '';
+    }
     var io = {
       input: context,
       output: '',

@@ -63,7 +63,8 @@ npm install @babel/preset-env --save-dev
     $cmd.= '--output-path="' . $assets . '/' . $usage . '/" ';
     $re = [];
     exec($cmd, $re);
-    //unlink($assets . '/' . $usage . '/loader.js');
+    $ldr = $assets . '/' . $usage . '/loader.js';
+    if (is_file($ldr)) unlink($ldr);
     print_r($re);
   }
 

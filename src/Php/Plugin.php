@@ -41,11 +41,11 @@ class Plugin {
    * @var string $route
    */
   protected string $route = '/include/';
-  
+
   protected string $assetsRoute = '/assets/';
 
   protected mixed $cache = false;
-  
+
   protected array $dependencies = [];
 
   /**
@@ -137,7 +137,7 @@ class Plugin {
     */
     return $this;
   }
-  
+
   /**
   * set vendor path
   *
@@ -150,7 +150,7 @@ class Plugin {
     $this->vendorPath = $rpath;
     return $this;
   }
-  
+
   /**
   * set writable path
   *
@@ -202,7 +202,7 @@ class Plugin {
   public function getUsesAsString() {
     return implode('-', $this->_uses_);
   }
-  
+
   public function inMethod(string $class, string $func): Plugin {
     return $this;
   }
@@ -461,7 +461,7 @@ class Plugin {
       'title' => 'waxedphp'
     ];
     */
-    ksort($a);    
+    ksort($a);
     return array_values($a);
   }
 
@@ -575,8 +575,8 @@ class Plugin {
       $this->dependencies[$name] = new Dependency($this->base, $name);
     }
     return $this->dependencies[$name]->getAllFiles();
-    
-    
+
+
     $f=$this->packagePath.$name;
     if (!is_dir($f)) {
       $composerPackage = 'waxed/'.$name;
@@ -628,14 +628,7 @@ class Plugin {
   * @return ?object
   */
   public function get_setter(string $name): ?object {
-    $f = $this->packagePath.$name;
-    if (!is_dir($f)) return [];
-    //$json = $f . DIRECTORY_SEPARATOR . 'inside.json';
-    $f.= DIRECTORY_SEPARATOR . 'setter.php';
-
-    if (!is_file($f)) return null;
-    include_once($f);
-    $className = '\\Waxedphp\\Waxedphp\\Php\\Setters\\' . $name . '\\Setter';
+    $className = '\\Waxedphp\\' . ucfirst($name) . '\\Setter';
     return new $className($this->base);
   }
 
