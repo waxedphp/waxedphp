@@ -4,6 +4,17 @@ namespace Waxedphp\Waxedphp\Php;
 class Action {
 
   /**
+   * PHP magic methods, lowercase. Never callable as actions.
+   */
+  private const MAGIC_METHODS = [
+    '__construct', '__destruct',
+    '__call', '__callstatic',
+    '__get', '__set', '__isset', '__unset',
+    '__sleep', '__wakeup', '__serialize', '__unserialize',
+    '__tostring', '__invoke', '__set_state', '__clone', '__debuginfo',
+  ];
+
+  /**
    * @var array<mixed> $methods
    */
   private array $methods = [];
@@ -95,6 +106,7 @@ class Action {
     $mm = get_class_methods($cls);
     //print_r($mm);
     foreach ($mm as $m) {
+      if (in_array(strtolower($m), self::MAGIC_METHODS, true)) continue;
       if (preg_match('/^' . $this->prefix . '[a-zA-Z]([a-zA-Z0-9\_]+)$/', $m)) {
         if (is_callable([&$cls, $m])) {
           $this->methods[$c . '/' . preg_replace('/^' . $this->prefix . '/', '', $m)] = [&$cls, $m];
