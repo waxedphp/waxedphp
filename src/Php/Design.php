@@ -265,6 +265,27 @@ class Design {
   }
 
   /**
+  * is a resolved filesystem path contained within the design path?
+  *
+  * Compares canonical (realpath) locations and requires a directory
+  * separator boundary, so a sibling directory such as "views-private"
+  * is not accepted for a design path of "views".
+  *
+  * @param string $pp a realpath() result, or '' when resolution failed
+  * @return bool
+  */
+  protected function isInsideDesignPath(string $pp): bool {
+    if ($pp === '') {
+      return false;
+    };
+    $base = realpath($this->path);
+    if ($base === false) {
+      return false;
+    };
+    return ($pp === $base) || (strpos($pp, $base . DIRECTORY_SEPARATOR) === 0);
+  }
+
+  /**
   * load
   *
   * @param string $type
@@ -278,7 +299,7 @@ class Design {
     $p .= '.' . $this->mode;
     $pp = realpath($p);
     if (!$pp) $pp = '';
-    if (substr($pp, 0, strlen($this->path)) != $this->path) {
+    if (!$this->isInsideDesignPath($pp)) {
       if ($this->base->is_development()) {
         return $this->errorMessage("Invalid path: " . $pp . " (".$this->path.")");
       } else {
@@ -308,7 +329,7 @@ class Design {
     $p .= '.' . $this->mode;
     $pp = realpath($p);
     if (!$pp) $pp = '';
-    if (substr($pp, 0, strlen($this->path)) != $this->path) {
+    if (!$this->isInsideDesignPath($pp)) {
       if ($this->base->is_development()) {
         return $this->errorMessage("Invalid path: " . $p . " (".$this->path.")");
       } else {

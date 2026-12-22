@@ -104,7 +104,6 @@ class Action {
       break;
     };
     $mm = get_class_methods($cls);
-    //print_r($mm);
     foreach ($mm as $m) {
       if (in_array(strtolower($m), self::MAGIC_METHODS, true)) continue;
       if (preg_match('/^' . $this->prefix . '[a-zA-Z]([a-zA-Z0-9\_]+)$/', $m)) {
