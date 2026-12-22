@@ -247,7 +247,7 @@ class Design {
         return '/* ' . $message . ' */';
       case 'html':
         if ($this->base->is_development()) {
-          return addslashes($message) . '<div class="jsonviewer" data-collapsed="false" ></div>';
+          return htmlspecialchars($message, ENT_QUOTES, 'UTF-8') . '<div class="jsonviewer" data-collapsed="false" ></div>';
         };
         return ' ' . $message . ' ';
       case 'png':
@@ -301,7 +301,7 @@ class Design {
     if (!$pp) $pp = '';
     if (!$this->isInsideDesignPath($pp)) {
       if ($this->base->is_development()) {
-        return $this->errorMessage("Invalid path: " . $pp . " (".$this->path.")");
+        return $this->errorMessage("Invalid path: " . htmlspecialchars($pp) . " (".$this->path.")");
       } else {
         return $this->errorMessage("Invalid path!");
       }
@@ -310,9 +310,9 @@ class Design {
       return (String)file_get_contents($pp);
     };
     if ($this->base->is_development()) {
-      return addslashes($p) . '<div class="jsonviewer" data-collapsed="false" ></div>';
+      return htmlspecialchars($p, ENT_QUOTES, 'UTF-8') . '<div class="jsonviewer" data-collapsed="false" ></div>';
     };
-    return $this->errorMessage(addslashes($pp));
+    return $this->errorMessage($pp);
   }
 
   /**
@@ -344,10 +344,10 @@ class Design {
     };
 
     if ($this->base->is_development()) {
-      return addslashes($pp) . '<div class="jsonviewer" data-collapsed="false" ></div>';
+      return htmlspecialchars($pp, ENT_QUOTES, 'UTF-8') . '<div class="jsonviewer" data-collapsed="false" ></div>';
     };
 
-    return $this->errorMessage(addslashes($pp));
+    return $this->errorMessage($pp);
   }
 
   /**

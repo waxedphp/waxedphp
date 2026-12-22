@@ -48,11 +48,11 @@ class Mustache {
         ),
         'escape' => function($value = '') {
           if (is_string($value)) {
-            return htmlspecialchars($value, ENT_COMPAT, 'UTF-8');
+            return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
           } else if (is_integer($value)) {
             return intval($value);
           } else if (is_float($value)) {
-            return htmlspecialchars((String)$value, ENT_COMPAT, 'UTF-8');
+            return htmlspecialchars((String)$value, ENT_QUOTES, 'UTF-8');
           } else if (is_bool($value)) {
             return $value?'TRUE':'FALSE';
           } else {
