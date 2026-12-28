@@ -24,6 +24,14 @@ class Dependency {
   }
 
   protected function findSelf() {
+    // Confine the name to a single safe path segment. It is used to build
+    // filesystem paths (and, via doInstallScript(), an exec target), so a
+    // value containing a separator or ".." could escape the pkg/ directory.
+    if (preg_match('/\A[a-z0-9]([a-z0-9._-]*[a-z0-9])?\z/i', $this->name) !== 1
+        || strpos($this->name, '..') !== false) {
+      $this->packagePath = null;
+      return;
+    };
     $composerPackage = 'waxedphp/' . $this->name;
     $f = null;
     if (\Composer\InstalledVersions::isInstalled($composerPackage)) {
@@ -189,22 +197,5 @@ class Dependency {
     return new $className($this->base);
   }
 
-  public function getInstallScript(): ?string {
-    if (!$this->packagePath) return null;
-    $f = $this->packagePath . DIRECTORY_SEPARATOR . 'install.sh';
-    if (!is_file($f)) return null;
-    return file_get_contents($f);
-  }
-
-  public function doInstallScript(): ?string {
-    if (!$this->packagePath) return null;
-    $f = $this->packagePath . DIRECTORY_SEPARATOR . 'install.sh';
-    echo "\n$f\n";
-    if (!is_file($f)) return null;
-    $re = [];
-    exec($f, $re);
-    print_r($re);
-    return file_get_contents($f);
-  }
 
 }

@@ -18,7 +18,7 @@ class Utils {
       return false;
     };
     $path = realpath($path);
-    if ($base === false) {
+    if ($path === false) {
       return false;
     };
     return ($path === $base) || (strpos($path, $base . DIRECTORY_SEPARATOR) === 0);
@@ -33,7 +33,7 @@ class Utils {
       return false;
     };
     $path = realpath($path);
-    if ($base === false) {
+    if (($path === false)||(trim($path) === '')) {
       return false;
     };
     if (!is_dir($base)) return false;
