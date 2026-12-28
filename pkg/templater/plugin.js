@@ -29,7 +29,13 @@
         if (typeof that.dd.name == 'undefined') return;
         var rec = that.pluggable.getvar(that.dd.name, RECORD);
         if (typeof rec == 'string') {
-          $(that.element).html(rec);
+
+          if ((typeof that.dd.html != 'undefined')&&(that.dd.html == 'allowed')) {
+            $(that.element).html(rec);
+          } else {
+            $(that.element).text(rec);
+          }
+
         };
         if (typeof rec != 'object') { return; };
 
@@ -49,16 +55,16 @@
         }
 
       },
-      
+
       this.show = function(template, rec) {
         var oo = {
           'action': 'display'
         };
         //console.log('ROUTES>>>', that.pluggable._routes);
-        oo.element = that.element;        
+        oo.element = that.element;
         oo.template = that.pluggable._routes.design + '' + template;
         oo.RECORD = rec;
-        that.pluggable.trigger(oo);        
+        that.pluggable.trigger(oo);
       },
 
 
@@ -67,7 +73,7 @@
       },
 
       this.init=function() {
-        
+
         if (typeof that.dd.template != 'undefined') {
           //that.show(that.dd.template, {});
         }

@@ -94,6 +94,14 @@
       }
     };
 
+    function isSameOrigin(url) {
+      try {
+        return new URL(url || '', document.baseURI).origin === window.location.origin;
+      } catch (e) {
+        return false;
+      }
+    }
+
     /*******************************************************************
      * Templating engine:
      * Interface for templating engine of choice,
@@ -257,6 +265,11 @@
        */
       _l:function(template, fThen){
         var url = template;
+        if (!isSameOrigin(url)) {
+          console.error('Blocked cross-origin action URL:', url);
+          if (typeof fThen == 'function') fThen(this);
+          return;
+        };
         switch(this.engine){
           case 'smarty':
             url = template+'.tpl';
@@ -499,7 +512,7 @@
     this.ident=element.id;
     this.templates = {};
     this.openedTabs = {};
-    this.behaviors = {};
+    this.behaviors = Object.create(null);
     this.lastState = '';
     this.ajaxurl = false;
     this.plugins = {}; // prototypes
@@ -672,6 +685,10 @@
         console.log('LongPolling is not loaded yet.');
         return;
       };
+      if (!isSameOrigin(url)) {
+        console.error('Blocked cross-origin action URL:', url);
+        return;
+      };
       //console.log('LongPolling!!!');
       $(that.element).trigger(pluginName + '-poll-data', {'data':data, 'url':url, 'obj':obj});
       /**
@@ -743,6 +760,10 @@
        * here it is possible to obey installed behavior
        * instead of asking server for next steps...
        */
+      if (!isSameOrigin(url)) {
+        console.error('Blocked cross-origin action URL:', url);
+        return;
+      };
       if(typeof(data.action)!='undefined'){
         if(typeof(this.behaviors[data.action])=='object'){
           var o = this.behaviors[data.action];
@@ -2237,7 +2258,8 @@
             if(typeof(opt.data)=='undefined')opt.data={};
             if (opt.action=='loadState') {
               if (window.location.hash) {
-                opt.data.action = window.location.hash.substring(1);
+                opt.data.action = 'state';
+                opt.data.state = window.location.hash.substring(1);
               };
             };
             if (

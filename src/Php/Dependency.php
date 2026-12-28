@@ -16,13 +16,13 @@ class Dependency {
    * @var string $packagePath
    */
   protected ?string $packagePath = null;
-  
+
   public function __construct(?Base $base, string $name){
     $this->base = $base;
     $this->name = $name;
     $this->findSelf();
   }
-  
+
   protected function findSelf() {
     $composerPackage = 'waxedphp/' . $this->name;
     $f = null;
@@ -44,7 +44,7 @@ class Dependency {
     }
     $this->packagePath = $f;
   }
-  
+
   public function getAllFiles() {
     if (!$this->packagePath) return [];
     //$json = $f . DIRECTORY_SEPARATOR . 'dependency.json';
@@ -59,7 +59,7 @@ class Dependency {
     //file_put_contents($json, json_encode($a));
     return $a;
   }
-  
+
   function getPath():string {
     if (!$this->packagePath) return '';
     return realpath($this->packagePath);
@@ -199,6 +199,7 @@ class Dependency {
   public function doInstallScript(): ?string {
     if (!$this->packagePath) return null;
     $f = $this->packagePath . DIRECTORY_SEPARATOR . 'install.sh';
+    echo "\n$f\n";
     if (!is_file($f)) return null;
     $re = [];
     exec($f, $re);

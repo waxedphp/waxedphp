@@ -58,7 +58,8 @@ class Waxed extends Php\Base {
   }
 
   public function Resumable() {
-    return new Php\Resumable();
+    throw new \Exception("Resumable is now deprecated, soon it will be added as a new plugin.");
+    //return new Php\Resumable();
   }
 
   public function Utils() {

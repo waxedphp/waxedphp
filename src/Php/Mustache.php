@@ -35,24 +35,36 @@ class Mustache {
             // do something translatey here...
           },
           'vardump' => function($obj = []) {
-            return '<xmp>' . print_r($obj, true) . '</xmp>';
+            return '<pre>' . htmlspecialchars(print_r($obj, true), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</pre>';
           },
           'path' => function($arr = []) {
+            return implode('/', array_map('rawurlencode', $arr));
+            /*
             $s = '';
             foreach ($arr as $word) {
               if ($s) $s .= '/';
               $s .= $word;
             };
             return $s;
+            */
+          },
+          'safeurl' => function($url = '') {
+            if (!is_string($url)) return 'about:blank';
+            $check = preg_replace('/[\x00-\x20]+/', '', $url);
+            if (preg_match('/^([a-z][a-z0-9+.\-]*):/i', $check, $m)
+                && !in_array(strtolower($m[1]), ['http', 'https', 'mailto', 'tel'], true)) {
+              return 'about:blank';
+            }
+            return $url;
           },
         ),
         'escape' => function($value = '') {
           if (is_string($value)) {
-            return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+            return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
           } else if (is_integer($value)) {
             return intval($value);
           } else if (is_float($value)) {
-            return htmlspecialchars((String)$value, ENT_QUOTES, 'UTF-8');
+            return htmlspecialchars((String)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
           } else if (is_bool($value)) {
             return $value?'TRUE':'FALSE';
           } else {

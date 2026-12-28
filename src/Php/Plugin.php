@@ -299,12 +299,6 @@ class Plugin {
         }
         $s.='" ></script>';
         return $s;
-      //
-      //case 'html-include':
-      //  return '<script type="text/javascript" >' . $this->load('js', $this->units) . '</script>';
-      //case 'js':
-      //  return $this->load('js', $this->units);
-      //
     }
     return $s;
   }
@@ -322,16 +316,11 @@ class Plugin {
         $s.=$this->assetsRoute;
         $s .= implode('-', $this->_uses_);
         $s .= '/main.css?';
-        //$s .= $this->base->design->getStyleQuery();
         if ($this->_nocache()) {
           $s .= '&d='.date('YmdHis');
         }
         $s .= '" />';
         return $s;
-      //case 'html-include':
-      //  return '<style>' . $this->load('css', $this->units) . '</style>';
-      //case 'css':
-      //  return $this->load('css', $this->units);
     }
     return $s;
   }

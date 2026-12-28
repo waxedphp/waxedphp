@@ -9,6 +9,38 @@ class Utils {
     $this->base = &$base;
   }
 
+  public static function pathIsInsidePath(string $path, string $basePath): bool {
+    if (trim($path) === '') {
+      return false;
+    };
+    $base = realpath($basePath);
+    if ($base === false) {
+      return false;
+    };
+    $path = realpath($path);
+    if ($base === false) {
+      return false;
+    };
+    return ($path === $base) || (strpos($path, $base . DIRECTORY_SEPARATOR) === 0);
+  }
+
+  public static function pathIsFileInsidePath(string $path, string $basePath): bool {
+    if (trim($path) === '') {
+      return false;
+    };
+    $base = realpath($basePath);
+    if (($base === false)||(trim($base) === '')) {
+      return false;
+    };
+    $path = realpath($path);
+    if ($base === false) {
+      return false;
+    };
+    if (!is_dir($base)) return false;
+    if (!is_file($path)) return false;
+    return (strpos($path, $base . DIRECTORY_SEPARATOR) === 0);
+  }
+
   public function sanitize_filename($name) {
     $name = mb_ereg_replace("([^\w\s\d\-_~,;\[\]\(\).])", '', $name);
     $name = mb_ereg_replace("([\.]{2,})", '', $name);
@@ -198,7 +230,7 @@ class Utils {
       };
       return $t;
   }
-  
+
   function reArrayUploadedFiles($file_post){
     if (!isset($file_post['name'])) return $file_post;
     $isMulti    = is_array($file_post['name']);
@@ -215,7 +247,7 @@ class Utils {
 
     return $file_ary;
   }
-  
+
   function gen_uuid() {
     return sprintf( '%04x%04x-%04x-%04x-%04x-%04x%04x%04x',
         // 32 bits for "time_low"

@@ -6,35 +6,35 @@ class Design {
   /**
    * @var Base $base
    */
-  private Base $base;
+  protected Base $base;
   /**
    * @var string $defaultTemplateDialog
    */
-  private string $defaultTemplateDialog = 'dialog';
+  protected string $defaultTemplateDialog = 'dialog';
   /**
    * @var string $path
    */
-  private string $path;
+  protected string $path;
   /**
    * @var string $_style
    */
-  private string $_style = 'light';
+  protected string $_style = 'light';
   /**
    * @var string $_base
    */
-  private string $_base = '';
+  protected string $_base = '';
   /**
    * @var ?string $mode
    */
-  private ?string $mode = null;
+  protected ?string $mode = null;
   /**
    * @var array<string> $aroute
    */
-  private array $aroute = [];
+  protected array $aroute = [];
   /**
    * @var string $aroute
    */
-  private string $route = '';
+  protected string $route = '';
   /**
   * constructor
   *
@@ -273,7 +273,7 @@ class Design {
   *
   * @param string $pp a realpath() result, or '' when resolution failed
   * @return bool
-  */
+
   protected function isInsideDesignPath(string $pp): bool {
     if ($pp === '') {
       return false;
@@ -284,6 +284,7 @@ class Design {
     };
     return ($pp === $base) || (strpos($pp, $base . DIRECTORY_SEPARATOR) === 0);
   }
+  */
 
   /**
   * load
@@ -299,18 +300,12 @@ class Design {
     $p .= '.' . $this->mode;
     $pp = realpath($p);
     if (!$pp) $pp = '';
-    if (!$this->isInsideDesignPath($pp)) {
-      if ($this->base->is_development()) {
-        return $this->errorMessage("Invalid path: " . htmlspecialchars($pp) . " (".$this->path.")");
-      } else {
-        return $this->errorMessage("Invalid path!");
-      }
+    //if (!$this->isInsideDesignPath($pp)) {
+    if (!Utils::pathIsFileInsidePath($pp, $this->path)) {
+      return $this->errorMessage("Invalid path!");
     };
     if (file_exists($pp)) {
       return (String)file_get_contents($pp);
-    };
-    if ($this->base->is_development()) {
-      return htmlspecialchars($p, ENT_QUOTES, 'UTF-8') . '<div class="jsonviewer" data-collapsed="false" ></div>';
     };
     return $this->errorMessage($pp);
   }
@@ -329,12 +324,9 @@ class Design {
     $p .= '.' . $this->mode;
     $pp = realpath($p);
     if (!$pp) $pp = '';
-    if (!$this->isInsideDesignPath($pp)) {
-      if ($this->base->is_development()) {
-        return $this->errorMessage("Invalid path: " . $p . " (".$this->path.")");
-      } else {
-        return $this->errorMessage("Invalid path!");
-      }
+    //if (!$this->isInsideDesignPath($pp)) {
+    if (!Utils::pathIsFileInsidePath($pp, $this->path)) {
+      return $this->errorMessage("Invalid path!");
     };
 
     if (!$pp) {
@@ -342,11 +334,6 @@ class Design {
     } else if (file_exists($pp)) {
       return (String)file_get_contents($pp);
     };
-
-    if ($this->base->is_development()) {
-      return htmlspecialchars($pp, ENT_QUOTES, 'UTF-8') . '<div class="jsonviewer" data-collapsed="false" ></div>';
-    };
-
     return $this->errorMessage($pp);
   }
 

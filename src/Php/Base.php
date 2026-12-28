@@ -398,7 +398,14 @@ class Base {
       self::$development = false;
     }
     if (self::$development) {
-      $this->plugin = new PluginDev($this);
+      if (!class_exists('\Waxedphp\Waxedphpdev\Php\PluginDev')) {
+        throw new \Exception('For development mode, please "require-dev" package Waxedphp\Waxedphpdev!');
+      }
+      $this->plugin = new \Waxedphp\Waxedphpdev\Php\PluginDev($this);
+      if (!class_exists('\Waxedphp\Waxedphpdev\Php\DesignDev')) {
+        throw new \Exception('For development mode, please "require-dev" package Waxedphp\Waxedphpdev!');
+      }
+      $this->design = new \Waxedphp\Waxedphpdev\Php\DesignDev($this);
       //echo __FUNCTION__;print_r( $this->plugin );//die();
     }
     return $this;

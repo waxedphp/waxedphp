@@ -97,11 +97,7 @@ class Video {
    * directory-separator boundary.
    */
   protected function isInside(string $path, string $baseDir): bool {
-    $base = realpath($baseDir);
-    if ($base === false) return false;
-    $pp = realpath($path);
-    if ($pp === false) return false;
-    return ($pp === $base) || strpos($pp, $base . DIRECTORY_SEPARATOR) === 0;
+    return Utils::pathIsFileInsidePath($path, $baseDir);
   }
 
   private function checkRequestedPath(): bool {

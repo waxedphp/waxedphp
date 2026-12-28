@@ -1007,6 +1007,13 @@
 
 
   Mark.piper = function(name) {
+    if (Object.prototype.hasOwnProperty.call(Mark.pipes, name)
+      && typeof Mark.pipes[name] == 'function') {
+      return Mark.pipes[name];
+    }
+    console.error('mark2: unknown helper "' + name + '"');
+    return function () { return ''; };
+    /*
     try {
       return Mark.pipes[name];
     }catch(e){
@@ -1016,6 +1023,7 @@
       return Mark.pipes[name];
     };
     return function(x){return x;};
+    */
   };
 
   // Freebie pipes. See usage in README.md
@@ -1140,6 +1148,14 @@
     },
     url: function(str) {
       return encodeURI(str);
+    },
+    safeurl: function (str) {
+      try {
+        var allowed = ['http:', 'https:', 'mailto:', 'tel:'];
+        var url = new URL(String(str), document.baseURI);
+        if (allowed.indexOf(url.protocol) > -1) return String(str);
+      } catch (e) {}
+      return 'about:blank';
     },
     bool: function(obj) {
       return !!obj;
