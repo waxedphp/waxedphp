@@ -3,7 +3,7 @@
     "description": "Advanced views with mustache.",
     "type": "library",
     "license": "MIT",
-    "version": "0.3.23",
+    "version": "0.3.24",
     "autoload": {
         "psr-4": {
             "Waxedphp\\Waxedphp\\": "src"
@@ -18,6 +18,6 @@
       "mustache/mustache": "^3"
     },
     "require-dev": {
-      "waxedphp/waxedphpdev": "^0.3.23"
+      "waxedphp/waxedphpdev": "^0.3.24"
     }
 }

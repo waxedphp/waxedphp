@@ -5,6 +5,7 @@
 ```
 
 composer require waxedphp/waxedphp
+composer require --dev waxedphp/waxedphpdev
 
 
 ```
@@ -74,7 +75,7 @@ Prepare main application controller:
 ```
 
   public function indexAction() {
-  
+
     $this->waxed->plugin->uses('base', 'jsonviewer')
     ->inMethod(__CLASS__, __FUNCTION__);
 
