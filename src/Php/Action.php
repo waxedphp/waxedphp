@@ -125,6 +125,9 @@ class Action {
     if (!isset($data['action'])) {
       return;
     };
+    if (!is_string($data['action'])) {
+      return;
+    };
     $getData = null;
     $a = parse_url($data['action']);
     if (!empty($a['query'])) {

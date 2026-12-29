@@ -36,6 +36,7 @@ class Image {
 
   function get($path, $mime = null) {
     // 1. A root must be configured, and $path must resolve inside it.
+    $path = Utils::resolvePath($path);
     if ($this->root === null || !$this->isInside($path, $this->root)) {
       header('HTTP/1.1 403 Forbidden');
       die('forbidden');

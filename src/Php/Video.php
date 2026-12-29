@@ -11,7 +11,7 @@ class Video {
   protected ?string $_body = null;
   protected string $_sp = '';
   protected ?string $mime = null;
-  protected int $_dbg = 1;
+  protected int $_dbg = 0;
 
   protected ?string $route = null;
   protected array $aroute = [];
@@ -64,6 +64,11 @@ class Video {
     return $this->route;
   }
 
+  public function debugOn(){
+    $this->_dbg = 1;
+    return $this;
+  }
+
   public function dispatch($url){
     $url = str_replace(ltrim($this->route, '/'), '', $url);
     $ext_pos = strrpos($url, '.');
@@ -108,7 +113,8 @@ class Video {
     $p = array_merge([$this->path], $this->aroute);
     $p = implode(DIRECTORY_SEPARATOR, $p);
     $p .= '.' . $this->mode;
-    $pp = realpath($p);
+    //$pp = realpath($p);
+    $pp = Utils::resolvePath($p);
 
     if ($pp === false || !$this->isInside($pp, $this->path)) {
       $this->_errors[] = "Invalid path.";

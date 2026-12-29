@@ -9,6 +9,14 @@ class Utils {
     $this->base = &$base;
   }
 
+  public static function resolvePath(string $path): string {
+    if (($path === '') || (strpos($path, "\0") !== false)) {
+      return '';
+    };
+    $real = realpath($path);
+    return ($real === false) ? '' : $real;
+  }
+
   public static function pathIsInsidePath(string $path, string $basePath): bool {
     if (trim($path) === '') {
       return false;

@@ -298,7 +298,7 @@ class Design {
     $p = array_merge($p, $route);
     $p = implode(DIRECTORY_SEPARATOR, $p);
     $p .= '.' . $this->mode;
-    $pp = realpath($p);
+    $pp = Utils::resolvePath($p);
     if (!$pp) $pp = '';
     //if (!$this->isInsideDesignPath($pp)) {
     if (!Utils::pathIsFileInsidePath($pp, $this->path)) {
@@ -322,7 +322,7 @@ class Design {
     $p = array_merge($p, $route);
     $p = implode(DIRECTORY_SEPARATOR, $p);
     $p .= '.' . $this->mode;
-    $pp = realpath($p);
+    $pp = Utils::resolvePath($p);
     if (!$pp) $pp = '';
     //if (!$this->isInsideDesignPath($pp)) {
     if (!Utils::pathIsFileInsidePath($pp, $this->path)) {
