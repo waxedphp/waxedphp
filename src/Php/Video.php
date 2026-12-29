@@ -209,8 +209,9 @@ class Video {
         $this->flushHeaders()->flushBody();
         return;
       };
-      if ($range == '-') {
-        $c_start = $size - (int)substr($range, 1);
+      //if ($range == '-') { $c_start = $size - (int)substr($range, 1); }
+      if (preg_match('/^-(\d+)$/', $range, $m)) {
+        $c_start = ((int)$m[1] > 0) ? max(0, $size - (int)$m[1]) : $size;
       } else {
         $range = explode('-', $range);
         $c_start = (int)$range[0];

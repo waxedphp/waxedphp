@@ -87,7 +87,7 @@ class Vocab {
     if (!isset($RECORD['VOCAB'])) return $this;
     $VOCAB = $RECORD['VOCAB'];
     if (!is_string($VOCAB)) return $this;
-    if (!$this->_loaded_==$this->name) $this->_load();
+    if ($this->_loaded_ !== $this->name . '.' . $this->lang) $this->_load();
     if (!isset($this->_vocab_[$VOCAB])) return $this;
     $p = [];
     foreach ($this->_vocab_[$VOCAB] as $k=>$v) {
@@ -105,7 +105,7 @@ class Vocab {
   public function get(?string $name = null, ?string $lang = null): array {
     if ($name) $this->load($name);
     if ($lang) $this->lang($lang);
-    if (!$this->_loaded_==$this->name) {
+    if ($this->_loaded_ !== $this->name . '.' . $this->lang) {
       $this->_load();
     }
     return $this->_vocab_;
