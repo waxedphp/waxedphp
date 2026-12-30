@@ -185,6 +185,9 @@ class Base {
     if ((isset($cfg['cspStyleNonce'])) && (is_string($cfg['cspStyleNonce']))) {
       $this->setStyleNonce($cfg['cspStyleNonce']);
     };
+    if ((isset($cfg['pluginForceReload'])) && (is_string($cfg['pluginForceReload']))) {
+      $this->plugin->setForceReload($cfg['pluginForceReload']);
+    };
     return $this;
   }
 

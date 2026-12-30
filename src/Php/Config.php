@@ -37,6 +37,8 @@ class Config {
 
   private string $cspStyleNonce = "";
 
+   private string $pluginForceReload = "";
+
   private array $keys = [
       "freezed",
       "chunked",
@@ -53,6 +55,7 @@ class Config {
       "development",
       "cspScriptNonce",
       "cspStyleNonce",
+      "pluginForceReload",
     ];
 
 

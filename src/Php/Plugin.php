@@ -48,6 +48,8 @@ class Plugin {
 
   protected array $dependencies = [];
 
+  protected string $forceReload = '';
+
   /**
   * constructor
   *
@@ -163,6 +165,11 @@ class Plugin {
     return $this;
   }
   */
+
+  public function setForceReload(string $value): Plugin {
+    $this->forceReload = preg_replace('/[^a-zA-Z0-9-]/', '', $value);
+    return $this;
+  }
 
   /**
   * uses
@@ -296,7 +303,9 @@ class Plugin {
         $s.='/main.js';
         if ($this->_nocache()) {
           $s.='?d='.date('YmdHis');
-        }
+        } else if ($this->forceReload) {
+          $s.='?f=' . urlencode($this->forceReload);
+        };
         $s.='" ></script>';
         return $s;
     }
@@ -318,7 +327,9 @@ class Plugin {
         $s .= '/main.css?';
         if ($this->_nocache()) {
           $s .= '&d='.date('YmdHis');
-        }
+        } else if ($this->forceReload) {
+          $s.='&f=' . urlencode($this->forceReload);
+        };
         $s .= '" />';
         return $s;
     }
