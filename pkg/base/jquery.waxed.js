@@ -1682,9 +1682,11 @@
             if (typeof(this.plugins[x].freeInstance) == 'undefined') {
               this.plugins[x].freeInstance = function(pluginName, elem) {
                 var data = $.data(elem);
-                if(!data['plugin_'+pluginName])return false;
+                //if(!data['plugin_'+pluginName])return false;
+                if(!$.data(elem, 'plugin_'+pluginName))return false;
                 $(elem).trigger(pluginName+'-plugin-instance-free', pluginName);
-                var o = data['plugin_'+pluginName];
+                //var o = data['plugin_'+pluginName];
+                var o = $.data(elem, 'plugin_'+pluginName);
                 if (typeof o.free == 'function') o.free();
                 $(elem).data('plugin_'+pluginName, null);
               };
@@ -2627,14 +2629,18 @@
         //console.log('PLUGIN', _name);
         //console.log('DATA', data);
 
-        if(!data['plugin_'+pluginName+'/'+_name]){
+        //if(!data['plugin_'+pluginName+'/'+_name]){
+        var node = $(elem)[0], key = 'plugin_'+pluginName+'/'+_name;
+        if(!$.data(node, key)){
           $(elem).trigger(pluginName+'-plugin-instance-create', _name);
           plug.plugExtend(Instance, _api, _name);
           var o = new Instance(plug,elem,data)._api_();
-          $.data(elem,'plugin_'+pluginName+'/'+_name, o);
+          //$.data(elem,'plugin_'+pluginName+'/'+_name, o);
+          $.data(node, key, o);
           return o;
         }else{
-          return data['plugin_'+pluginName+'/'+_name];
+          //return data['plugin_'+pluginName+'/'+_name];
+          return $.data(node, key);
         }
       }
     };
