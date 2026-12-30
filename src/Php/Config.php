@@ -33,6 +33,10 @@ class Config {
 
   private string $dataDir = "";
 
+  private string $cspScriptNonce = "";
+
+  private string $cspStyleNonce = "";
+
   private array $keys = [
       "freezed",
       "chunked",
@@ -47,6 +51,8 @@ class Config {
       "writable_path",
       "vocab_path",
       "development",
+      "cspScriptNonce",
+      "cspStyleNonce",
     ];
 
 

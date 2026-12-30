@@ -541,7 +541,7 @@ class Reaction {
   * @param ?array<string> $js
   * @return string
   */
-  public function view(string $id, string|array $template, array $data = [], $js = null): string {
+  public function view(string $id, string|array $template, array $data = [], $js = null, $scriptNonce = '', $styleNonce = ''): string {
     $data = array_merge($this->getDefaults(), $data);
     $t = '';
     if (is_array($template)){
@@ -556,14 +556,15 @@ class Reaction {
       'action' => 'multi',
       'actions' => $this->getReactions(),
     );
+    if (!$scriptNonce) $scriptNonce = $this->base->getScriptNonce();
     $s = '';
     $s .= $this->base->plugin->JS() . "\n";
     if (is_array($js)) {
-      foreach ($js as $script) {
-        $s .= '<script {csp-script-nonce} type="text/javascript" src="'.$script.'" ></script>'."\n";
+      foreach ($js as $script) {//
+        $s .= '<script ' . $scriptNonce . ' type="text/javascript" src="'.$script.'" ></script>'."\n";
       };
-    }
-    $s .= '<script {csp-script-nonce} type="text/javascript">$( "#' . $id . '" ).' . $this->getPluginName() . '(' . json_encode($setup) . ');</script>';
+    }//{csp-script-nonce}
+    $s .= '<script ' . $scriptNonce . ' type="text/javascript">$( "#' . $id . '" ).' . $this->getPluginName() . '(' . json_encode($setup) . ');</script>';
     $mustache=new Mustache($this->getBase());
     $blocks = $this->getBlocks();
     $data = array_merge($blocks, $data);
@@ -576,7 +577,8 @@ class Reaction {
       $t = self::str_last_replace('</head>', $this->base->plugin->CSS() . '</head>', $t);
     };
     if ((is_array($template))&&(isset($template['csstext']))) {
-      $t = self::str_last_replace('</head>', "\n".'  <style>' ."\n".$template['csstext']."\n".'  </style>'."\n".'</head>', $t);
+      if (!$styleNonce) $styleNonce = $this->base->getStyleNonce();
+      $t = self::str_last_replace('</head>', "\n".'  <style ' . $styleNonce . ' >' ."\n".$template['csstext']."\n".'  </style>'."\n".'</head>', $t);
     };
     $pos = strrpos($t, '<!--[WAXED-SCRIPT]-->');
     if($pos !== false) {

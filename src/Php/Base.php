@@ -58,6 +58,11 @@ class Base {
    */
   private static $development = false;
 
+
+  private string $cspScriptNonce = '';
+
+  private string $cspStyleNonce = '';
+
   /**
    * @var Plugin $plugin
    */
@@ -174,8 +179,12 @@ class Base {
     if ((isset($cfg['defaults'])) && (is_array($cfg['defaults']))) {
       $this->setDefaults($cfg['defaults']);
     };
-
-
+    if ((isset($cfg['cspScriptNonce'])) && (is_string($cfg['cspScriptNonce']))) {
+      $this->setScriptNonce($cfg['cspScriptNonce']);
+    };
+    if ((isset($cfg['cspStyleNonce'])) && (is_string($cfg['cspStyleNonce']))) {
+      $this->setStyleNonce($cfg['cspStyleNonce']);
+    };
     return $this;
   }
 
@@ -485,6 +494,25 @@ class Base {
   */
   function getAppPath(): ?string {
     return $this->appPath;
+  }
+
+
+  function setScriptNonce(string $value): object {
+    $this->cspScriptNonce = $value;
+    return $this;
+  }
+
+  function setStyleNonce(string $value): object {
+    $this->cspStyleNonce = $value;
+    return $this;
+  }
+
+  function getScriptNonce(): string {
+    return $this->cspScriptNonce;
+  }
+
+  function getStyleNonce(): string {
+    return $this->cspStyleNonce;
   }
 
   /**
