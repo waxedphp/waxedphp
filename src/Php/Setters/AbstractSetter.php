@@ -56,12 +56,14 @@ class AbstractSetter {
   public function __call(string $name, array $arguments): object {
     if (strpos($name, 'set')===0) {
       $var = lcfirst(substr($name, 3));
-      if (in_array($var, $this->_allowedOptions)) {
+      if ((count($arguments) > 0) && (in_array($var, $this->_allowedOptions))) {
         $rp = new \ReflectionProperty($this, $var);
         $type = $rp->getType()->getName();
         $valueType = strtolower(gettype($arguments[0]));
         if ($valueType == 'boolean') $valueType = 'bool';
         if ($valueType == 'integer') $valueType = 'int';
+        // gettype() calls decimal numbers "double", but their type is "float"
+        if ($valueType == 'double') $valueType = 'float';
 
         if ($type === 'union') {
           $propTypes = array_map(function($type) {
@@ -69,6 +71,11 @@ class AbstractSetter {
           }, $rp->getType()->getTypes());
         } else {
           $propTypes = [$type];
+        }
+        // a whole number is also good for a decimal option: setVolume(1)
+        if (($valueType == 'int') && (!in_array('int', $propTypes))
+          && (in_array('float', $propTypes))) {
+            $valueType = 'float';
         }
         //print_r([$name, $valueType, $propTypes]);
         if (in_array($valueType, $propTypes)) {
