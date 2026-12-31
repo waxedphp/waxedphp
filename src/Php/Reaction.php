@@ -564,7 +564,7 @@ class Reaction {
         $s .= '<script ' . $scriptNonce . ' type="text/javascript" src="'.$script.'" ></script>'."\n";
       };
     }//{csp-script-nonce}
-    $s .= '<script ' . $scriptNonce . ' type="text/javascript">$( "#' . $id . '" ).' . $this->getPluginName() . '(' . json_encode($setup) . ');</script>';
+    $s .= '<script ' . $scriptNonce . ' type="text/javascript">$( "#' . $id . '" ).' . $this->getPluginName() . '(' . (self::json($setup, JSON_HEX_TAG | JSON_HEX_AMP) ?: '{}') . ');</script>';
     $mustache=new Mustache($this->getBase());
     $blocks = $this->getBlocks();
     $data = array_merge($blocks, $data);
@@ -607,10 +607,10 @@ class Reaction {
       return '';
     };
     //$this->throwHeaders();
-    $a = json_encode(array(
+    $a = self::json(array(
       'action' => 'multi',
       'actions' => $this->getReactions(),
-    ), JSON_UNESCAPED_UNICODE);
+    ), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
     $this->resetReactions();
     return ($a) ? $a : '';
   }
@@ -645,7 +645,7 @@ class Reaction {
       return $this;
     };
     $reactions = $this->getReactions();
-    $json = json_encode(array(
+    $json = self::json(array(
       'action' => 'multi',
       'actions' => $reactions,
     ), JSON_UNESCAPED_UNICODE);
@@ -717,7 +717,7 @@ class Reaction {
       break;
     }
     $this->throwHeaders();
-    die(json_encode($b));
+    die(self::json($b));
   }
 
   /**
@@ -728,7 +728,7 @@ class Reaction {
   */
   function flushRaw(array $b): void {
     $this->throwHeaders();
-    die(json_encode($b));
+    die(self::json($b));
   }
 
   /**
@@ -759,11 +759,24 @@ class Reaction {
       return $this->chunk();
     };
     $this->throwHeaders();
-    die(json_encode(array(
+    die(self::json(array(
       'action' => 'multi',
       'actions' => $this->getReactions(),
     ), JSON_UNESCAPED_UNICODE));
   }
 
-}
+  /**
+  * Data for the browser. A text which isn't valid UTF-8 is repaired,
+  * otherwise json_encode would return nothing at all.
+  *
+  * @param mixed $data
+  * @param int $flags
+  * @return string|false
+  */
+  private static function json(mixed $data, int $flags = 0): string|false {
+    $json = json_encode($data, $flags | JSON_INVALID_UTF8_SUBSTITUTE);
+    if ($json === false) error_log('waxedphp: ' . json_last_error_msg());
+    return $json;
+  }
 
+}

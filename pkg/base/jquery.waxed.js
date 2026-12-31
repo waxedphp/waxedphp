@@ -102,6 +102,78 @@
       }
     }
 
+    /**
+    * Plugins are registered in document.jammin. But an element with the name
+    * "jammin" in the page would hide it, so we keep our own reference.
+    */
+    var registry = document.jammin;
+    if (Object.prototype.toString.call(registry) !== '[object Object]') {
+      registry = document.jammin = {};
+    }
+
+    /**
+    * Addresses for navigation: never "javascript:" and similar.
+    * The same list is in the PHP helper "safeurl".
+    */
+    function isSafeUrl(url) {
+      try {
+        var protocol = new URL(url, document.baseURI).protocol;
+        return ['http:', 'https:', 'mailto:', 'tel:'].indexOf(protocol) >= 0;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    /**
+    * Finds elements by selector. Unlike $(selector), it never creates
+    * new elements, if there is HTML instead of the selector.
+    */
+    function findElements(selector) {
+      if (typeof selector != 'string') return $(selector);
+      try {
+        return $(document).find(selector);
+      } catch (e) {
+        console.error('waxed: bad selector', selector);
+        return $();
+      }
+    }
+
+    /**
+    * A server can redirect the request to another server.
+    * We never use such answer, because it can contain commands or HTML.
+    */
+    function watchOrigin(settings) {
+      var xhr = null;
+      settings.xhr = function() {
+        xhr = $.ajaxSettings.xhr();
+        return xhr;
+      };
+      return function() {
+        if (!xhr || !xhr.responseURL || isSameOrigin(xhr.responseURL)) return true;
+        console.error('Blocked answer from another origin:', xhr.responseURL);
+        return false;
+      };
+    }
+
+    /**
+    * Commands, which can be started directly from HTML by data-action.
+    * All the others can be sent only from PHP or from your own JavaScript.
+    * An application can add more of them:
+    * $.waxxx.htmlCommands.push('dialog/open');
+    */
+    var htmlCommands = [
+      'load', 'loadState', 'submit', 'reload', 'gourl', 'window/open', 'hashState',
+      'show', 'hide', 'clear', 'scrollTo', 'scrollTop', 'title',
+      'dialog/close', 'dialogClose', 'dialog/modal', 'dialog/free'
+    ];
+
+    /**
+    * These settings can't be changed from HTML.
+    */
+    var notFromHtml = [
+      'engine', 'ajaxurl', 'crosssite', 'polling', 'routes', 'sendhash', 'callback', 'func'
+    ];
+
     /*******************************************************************
      * Templating engine:
      * Interface for templating engine of choice,
@@ -303,13 +375,15 @@
         };
         var that = this;
         var d = new Date();
-        $.get({
+        var settings = {
           "url":url+'?t='+d.getTime(),
           "success":function(tplText) {
-            that._i(template,tplText);
+            if (sameOrigin()) that._i(template,tplText);
             if(typeof(fThen)=='function')fThen(that);
           }
-        }).fail(function() {
+        };
+        var sameOrigin = watchOrigin(settings);
+        $.get(settings).fail(function() {
           if(typeof(fThen)=='function')fThen(that);
         });
       },
@@ -405,7 +479,7 @@
         if(!this._h(opt.template)){
           var that = this;
           this._l(opt.template, function(the){
-            var s=the._s(opt.template, opt.RECORD);
+            var s=the._h(opt.template) ? the._s(opt.template, opt.RECORD) : '';
             fThen(opt,s);
           });
         } else {
@@ -829,6 +903,7 @@
       var oo = {
         type:'POST',
         dataType:'json',
+        jsonp:false,
         url:url,
         data:dd,
         success:function(re, status, xhr){
@@ -838,7 +913,7 @@
            * and do the job...
            */
           //console.log('COMPLETE', re);
-          that.returnData(re);
+          if (sameOrigin()) that.returnData(re);
         },
         error:function(xhr, status, errorThrown){
           $(that.element).trigger(pluginName+'-return-data-error', xhr, status, errorThrown);
@@ -860,6 +935,7 @@
       /**
        * do the call...
        */
+      var sameOrigin = watchOrigin(oo);
       $.ajax(oo);
 
     },
@@ -1148,7 +1224,7 @@
 
 
             };
-            that.trigger(data);
+            that.triggerFromHtml(data, $(ev.currentTarget).hasClass('submiter'));
           }
         } else {
           data.ELEMID = that.getDomId(ev.currentTarget);
@@ -1227,7 +1303,9 @@
 
       $(elements.main).find('.boxload').each(function(i, element) {
         var dd = $(element).data();
-        if (typeof(dd.url) == 'string') {
+        if ((typeof(dd.url) == 'string') && (!that.isTemplateUrl(dd.url))) {
+          console.error('waxed: boxload is only for templates from the design folder:', dd.url);
+        } else if (typeof(dd.url) == 'string') {
               var oopt = {
                 'element':element,
                 'RECORD':RECORD,
@@ -1255,6 +1333,51 @@
         $(elements.main).trigger(pluginName+'-template-inited', false);
       }
       return elements.main;
+    },
+
+    /***
+    * function triggerFromHtml
+    * Command from data-* attributes of an element. The HTML could be written
+    * by a user, so only some of the commands are allowed.
+    */
+    this.triggerFromHtml = function(data, quiet) {
+      var opt = {};
+      for (var x in data) {
+        if (notFromHtml.indexOf(x) < 0) opt[x] = data[x];
+      };
+      if ((typeof(opt.pick) != 'undefined') && (!/^#[\w-]+$/.test(opt.pick))) {
+        delete opt.pick;
+      };
+      if (htmlCommands.indexOf(opt.action) >= 0) {
+        return this.trigger(opt);
+      };
+      var known = false;
+      for (var x in this.controllers) {
+        known = true;
+        this.controllers[x].getInstance(this).trigger(opt);
+      };
+      if (!known && !quiet) {
+        console.error('waxed: the command "' + opt.action + '" is not allowed in HTML');
+      };
+      return this;
+    },
+
+    /***
+    * function isTemplateUrl
+    * Is this really a template from the design folder?
+    */
+    this.isTemplateUrl = function(url) {
+      try {
+        url = String(url);
+        if (/[?#]/.test(url) || !isSameOrigin(url)) return false;
+        if (!this._routes.design) return true;
+        var base = new URL(this._routes.design, document.baseURI).href;
+        var full = new URL(url, document.baseURI).href;
+        return (full.indexOf(base) === 0)
+          && (/[^\w-]$/.test(base) || /^[^\w-]/.test(full.slice(base.length)));
+      } catch (e) {
+        return false;
+      }
     },
 
     /***
@@ -1307,7 +1430,7 @@
         'text-align':'center'
       });
       $(ifr).css({'width':'100%','height':(h-20)+'px','margin':'0px'});
-      $(ifr).attr('src',opt.RECORD.url);
+      if (isSafeUrl(opt.RECORD.url)) $(ifr).attr('src',opt.RECORD.url);
       $('#fullscreen').animate({'opacity':1},500);
       $(pan).click(function(){
         $('#fullscreen').remove();
@@ -1323,7 +1446,7 @@
     *
     */
     this._clear = function(opt) {
-      $(opt.element).html('');
+      findElements(opt.element).html('');
     },
 
     /***
@@ -1339,7 +1462,7 @@
         if (opt.element=='facebox') {
           if (typeof $().modal == 'function') {
             //$('#dialog').modal({keyboard: false});
-            var o=document.jammin[pluginName+'/bootstrap_modal'].getInstance(that, $('body'));
+            var o=registry[pluginName+'/bootstrap_modal'].getInstance(that, $('body'));
             o.setTemplate(s);
             var el = that.initTemplate('dialog-modal-body', opt.RECORD);
           } else {
@@ -1396,12 +1519,12 @@
     *
     */
     this._dialog = function(opt, callback) {
-      if(typeof(document.jammin[pluginName+'/dialog'])=='undefined'){
+      if(typeof(registry[pluginName+'/dialog'])=='undefined'){
         console.log('Plugin for dialog is required.');
         return false;
       };
 
-      var o = document.jammin[pluginName+'/dialog'].getInstance(that, $('body'), $('body').data());
+      var o = registry[pluginName+'/dialog'].getInstance(that, $('body'), $('body').data());
       o.open(opt);
       if (typeof opt.signature == 'undefined') {
         opt.signature = 'dialog-' + (uniqueid++);
@@ -1425,14 +1548,14 @@
     * for loading additional plugins on behalf...
     */
     this._dialogOpen = function(opt, callback) {
-      if(typeof(document.jammin[pluginName+'/dialog'])=='undefined'){
+      if(typeof(registry[pluginName+'/dialog'])=='undefined'){
         console.log('Plugin for dialog is required.');
         return false;
       };
       if (typeof opt.signature == 'undefined') {
         opt.signature = 'dialog-' + (uniqueid++);
       };
-      var o = document.jammin[pluginName+'/dialog'].getInstance(that, $('body'), $('body').data());
+      var o = registry[pluginName+'/dialog'].getInstance(that, $('body'), $('body').data());
       var el = o.open(opt);
       if (typeof callback == 'function') {
         callback(el);
@@ -1445,10 +1568,10 @@
     *
     */
     this._dialogClose = function(signature) {
-      if(typeof(document.jammin[pluginName+'/dialog'])=='undefined'){
+      if(typeof(registry[pluginName+'/dialog'])=='undefined'){
         return false;
       };
-      var o=document.jammin[pluginName+'/dialog'].getInstance(this, $('body'), $('body').data());
+      var o=registry[pluginName+'/dialog'].getInstance(this, $('body'), $('body').data());
       o.close(signature);
       return true;
     },
@@ -1458,8 +1581,8 @@
     *
     */
     this._dialogModal = function(bYes) {
-      if(typeof(document.jammin[pluginName + '/bootstrap_modal'])!='undefined'){
-        var o=document.jammin[pluginName + '/bootstrap_modal'].getInstance(this, $('body'), $('body').data());
+      if(typeof(registry[pluginName + '/bootstrap_modal'])!='undefined'){
+        var o=registry[pluginName + '/bootstrap_modal'].getInstance(this, $('body'), $('body').data());
         o.setModal(bYes);
         return true;
       };
@@ -1672,27 +1795,23 @@
      * Instantiate slot for plugins in public space, if not exists yet.
      */
     this.loadPlugins = function(){
-      if (typeof(document.jammin) == 'undefined') {
-        document.jammin = {};
-      } else {
-        for(var x in document.jammin) {
-          if (typeof(this.plugins[x]) == 'undefined') {
-            var plugin = this.plugins[x] = document.jammin[x];
-            $(this.element).trigger(pluginName+'-plugin', x);
-            if (typeof(this.plugins[x].freeInstance) == 'undefined') {
-              this.plugins[x].freeInstance = function(pluginName, elem) {
-                var data = $.data(elem);
-                //if(!data['plugin_'+pluginName])return false;
-                if(!$.data(elem, 'plugin_'+pluginName))return false;
-                $(elem).trigger(pluginName+'-plugin-instance-free', pluginName);
-                //var o = data['plugin_'+pluginName];
-                var o = $.data(elem, 'plugin_'+pluginName);
-                if (typeof o.free == 'function') o.free();
-                $(elem).data('plugin_'+pluginName, null);
-              };
+      for(var x in registry) {
+        if (typeof(this.plugins[x]) == 'undefined') {
+          var plugin = this.plugins[x] = registry[x];
+          $(this.element).trigger(pluginName+'-plugin', x);
+          if (typeof(this.plugins[x].freeInstance) == 'undefined') {
+            this.plugins[x].freeInstance = function(pluginName, elem) {
+              var data = $.data(elem);
+              //if(!data['plugin_'+pluginName])return false;
+              if(!$.data(elem, 'plugin_'+pluginName))return false;
+              $(elem).trigger(pluginName+'-plugin-instance-free', pluginName);
+              //var o = data['plugin_'+pluginName];
+              var o = $.data(elem, 'plugin_'+pluginName);
+              if (typeof o.free == 'function') o.free();
+              $(elem).data('plugin_'+pluginName, null);
             };
-          };// adding plugin end
-        };
+          };
+        };// adding plugin end
       };
     },
 
@@ -1850,7 +1969,7 @@
         var jj = _jams.getApi(pickid);//$(opt.pick).data('plugin_jam');
         if (typeof jj == 'undefined') {
           //console.log('PICKLED',$(opt.pick),opt.pick);
-          $(opt.pick)[pluginName]({
+          findElements(opt.pick)[pluginName]({
             'routes': this._routes,
             'polling': this._allow_polling,
             'pickid': pickid
@@ -1951,7 +2070,7 @@
             if(typeof(opt.element)=='undefined')opt.element = this.element;
             if(typeof(opt.element)=='string'){
               //console.log(opt.element);
-              var ooo = $(opt.element);
+              var ooo = findElements(opt.element);
               if (ooo.length<1) return that;
               opt.element = ooo[0];
               //console.log(opt.element);
@@ -1981,7 +2100,7 @@
 /*** ??? ***/
             if(typeof(opt.element)=='string'){
               //console.log(opt.element);
-              var ooo = $(opt.element);
+              var ooo = findElements(opt.element);
               if (ooo.length<1) return that;
               opt.element = ooo[0];
               //console.log(opt.element);
@@ -2374,6 +2493,10 @@
          */
         case 'gourl':
             if(typeof(opt.url)=='undefined')return this;
+            if (!isSafeUrl(opt.url)) {
+              console.error('Blocked address:', opt.url);
+              break;
+            };
             if((typeof(opt.hard)=='boolean')&&(opt.hard)) {
               document.location.replace(opt.url);
             } else {
@@ -2400,7 +2523,13 @@
          * it is possible to open new browser window...
          */
         case 'window/open':
-            window.open(opt.url);
+            if (!isSafeUrl(opt.url)) {
+              console.error('Blocked address:', opt.url);
+              break;
+            };
+            // other servers can't control our window
+            if (isSameOrigin(opt.url)) window.open(opt.url);
+            else window.open(opt.url, '_blank', 'noopener');
           break;
 
         /**
@@ -2618,11 +2747,9 @@
 
   }
 
-  if (typeof document.jammin == 'undefined')document.jammin = {};
-
   $[pluginName] = function (_name, _search, Instance, _api) {
     //console.log('$.'+pluginName, _search);
-    document.jammin[pluginName+'/'+_name] = {
+    registry[pluginName+'/'+_name] = {
       search:_search,
       getInstance:function(plug, elem, data) {
         //var data = $(elem).data();
@@ -2645,12 +2772,14 @@
       }
     };
     if (_search.charAt(0) == '^') {
-      document.jammin[pluginName+'/'+_name]['root'] = 'body';
-      document.jammin[pluginName+'/'+_name]['search'] = _search.substr(1);
+      registry[pluginName+'/'+_name]['root'] = 'body';
+      registry[pluginName+'/'+_name]['search'] = _search.substr(1);
     };
-    //console.log('jammin:', document.jammin);
+    //console.log('jammin:', registry);
   };
 
+
+  $[pluginName].htmlCommands = htmlCommands;
 
   $.fn[pluginName] = function ( options ) {
       return this.each(function () {

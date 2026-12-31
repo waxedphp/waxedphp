@@ -25,6 +25,13 @@
 
       },
 
+      // only templates from the design folder
+      this._allowed = function(url) {
+        if (that.pluggable.isTemplateUrl(url)) return true;
+        console.error('waxed-templater: this is not a template from the design folder:', url);
+        return false;
+      },
+
       this.setRecord = function(RECORD){
         if (typeof that.dd.name == 'undefined') return;
         var rec = that.pluggable.getvar(that.dd.name, RECORD);
@@ -46,10 +53,12 @@
         oo.element = that.element;
         if (typeof that.dd.template != 'undefined') {
           oo.template = that.pluggable._routes.design + '' + that.dd.template;
+          if (!that._allowed(oo.template)) return;
           oo.RECORD = rec;
           that.pluggable.trigger(oo);
         } else if(typeof rec.template == 'string') {
           oo.template = rec.template;
+          if (!that._allowed(oo.template)) return;
           oo.RECORD = rec;
           that.pluggable.trigger(oo);
         }

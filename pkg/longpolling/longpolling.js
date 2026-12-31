@@ -114,7 +114,16 @@
       };
     },
 
+    // the server could redirect us to another server, never use such answer
+    this._fromOtherOrigin = function() {
+      var url = this._request && this._request.responseURL;
+      if (!url || (new URL(url).origin === window.location.origin)) return false;
+      console.error('Blocked answer from another origin:', url);
+      return true;
+    },
+    
     this._processWhatCome = function(allMessages) {
+      if (this._fromOtherOrigin()) return;
       var received = 0;
       do {
         var unprocessed = allMessages.substring(that.nextReadPos);
@@ -166,7 +175,6 @@
       var method = "GET";
       if (this.method == "POST") {
         method = "POST";
-        console.log("POST DATA", this.data);
 
       };
       xhReq.open(method, that.url + ((that.url.indexOf("?")===-1)?'?':'&') + '_turn_=' + this._turn + '&_t_=' + that._getTime(), true);
@@ -177,6 +185,8 @@
         //xhReq.setRequestHeader('Accept-Encoding', 'identity');
 
       };
+      // PHP can see that this isn't a form from another website
+      xhReq.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
       xhReq.onreadystatechange = function () {
         if(xhReq.readyState === XMLHttpRequest.DONE) {
           clearInterval(that._pt);
