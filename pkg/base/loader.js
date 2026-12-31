@@ -17,4 +17,4 @@ globalThis._ = window._;
 */
 import "../templaters/mark2/markup.js";
 import "../base/jquery.waxed.js";
-
+import "../base/style.css";
