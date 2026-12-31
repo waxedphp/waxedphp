@@ -35,14 +35,9 @@
       this.setRecord = function(RECORD){
         if (typeof that.dd.name == 'undefined') return;
         var rec = that.pluggable.getvar(that.dd.name, RECORD);
+        if (!rec) { return; };
         if (typeof rec == 'string') {
-
-          if ((typeof that.dd.html != 'undefined')&&(that.dd.html == 'allowed')) {
-            $(that.element).html(rec);
-          } else {
-            $(that.element).text(rec);
-          }
-
+          $(that.element).text(rec);
         };
         if (typeof rec != 'object') { return; };
 
