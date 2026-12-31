@@ -35,11 +35,10 @@
       this.setRecord = function(RECORD){
         if (typeof that.dd.name == 'undefined') return;
         var rec = that.pluggable.getvar(that.dd.name, RECORD);
-        if (!rec) { return; };
         if (typeof rec == 'string') {
           $(that.element).text(rec);
         };
-        if (typeof rec != 'object') { return; };
+        if ((!rec)||(typeof rec != 'object')) { return; };
 
         var oo = {
           'action': 'display'
