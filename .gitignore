@@ -7,3 +7,4 @@ src/Uploaders/*.phpcommented.php
 *.patch
 backup/*
 import/*
+tests/*
