@@ -656,19 +656,46 @@
      * determined by string with dot notation.
      */
     this.getvar = function(key, RECORD) {
-      var keys = key.split('.');
+      if (key === '.') return RECORD; // the whole item
+      // {{@path}} is empty at the top of the tree, so ignore empty parts
+      var keys = String(key).split('.').filter(function(k) { return k !== ''; });
       if (keys.length < 1) {
         return;
       };
       var rec = RECORD;
       for (var i = 0; i < keys.length; i++) {
-        if(typeof(rec[keys[i]]) != 'undefined'){
+        if ((rec !== null) && (typeof(rec) != 'undefined') && (typeof(rec[keys[i]]) != 'undefined')) {
           rec = rec[keys[i]];
         } else {
           return;
         };
       };
       return rec;
+    },
+
+    /***
+     * Widgets with data-node="{{@node}}" get data from the place in the tree,
+     * where they stand in the template.
+     */
+    this._attach_nodes = function(main) {
+      if ((typeof window.Mark == 'undefined') || (typeof window.Mark.take != 'function')) return;
+      $(main).find('[data-node]').addBack('[data-node]').each(function(i, element) {
+        var node = window.Mark.take($(element).attr('data-node'));
+        if (node) $.data(element, 'waxedNode', node);
+      });
+    },
+
+    this._node_record = function(element, RECORD) {
+      var node = $.data(element, 'waxedNode');
+      if (!node) return RECORD;
+      if ('tree' in node) return node.tree; // first time, directly from template
+      return that.getvar(node.path || '.', RECORD); // update, there is a new tree
+    },
+
+    this._set_record = function(o, element, RECORD) {
+      var rec = that._node_record(element, RECORD);
+      if ((rec === null) || (typeof rec == 'undefined')) return;
+      o.setRecord(rec);
     },
 
     /***
@@ -1093,7 +1120,7 @@
             return false;
           };
           var o = that.plugins[x].getInstance(that, element, dd);
-          o.setRecord(RECORD);
+          that._set_record(o, element, RECORD);
         });
       };
     },
@@ -1134,6 +1161,7 @@
     this.initTemplate = function(id, RECORD){
       var elements = this._dispatch_elements(id);
       $(elements.main).trigger(pluginName+'-template-init', RECORD);
+      this._attach_nodes(elements.main);
       var instances = [];
       for (var x in this.plugins) {
         var elem = this._dispatch_root_element(elements, this.plugins[x]);
@@ -1148,7 +1176,7 @@
             return false;
           };
           var o = that.plugins[x].getInstance(that, elem, dd, id);
-          instances.push(o);
+          instances.push({o: o, element: $(elem)[0]});
           //o.setRecord(RECORD);
           if(typeof(dd.ident)=='string'){
             that.elements[dd.ident]=o;//{o:element,t:'tabledit'};
@@ -1170,7 +1198,7 @@
           };
           var o = that.plugins[x].getInstance(that, element, dd, id);
           //console.log(x, o);
-          instances.push(o);
+          instances.push({o: o, element: element});
           //o.setRecord(RECORD);
           if(typeof(dd.ident)=='string'){
             that.elements[dd.ident]=o;//{o:element,t:'tabledit'};
@@ -1181,7 +1209,12 @@
       //console.log('ELEM', elem);
       //console.log('ID', id);
       for (var i=0; i<instances.length; i++) {
-        instances[i].setRecord(RECORD);
+        that._set_record(instances[i].o, instances[i].element, RECORD);
+      };
+      // The data is delivered, keep only the path for updates.
+      for (var i=0; i<instances.length; i++) {
+        var node = $.data(instances[i].element, 'waxedNode');
+        if (node) delete node.tree;
       };
       //console.log(elements);
 
@@ -1604,8 +1637,8 @@
         delete this.behaviors[on];
       } else {
         if (typeof opt == 'string') {
-          this.behaviors[on] = Function('var API=arguments[0];return function(){' + opt + ';}')(this.api());
-          //this.behaviors[on] = Function(opt)();
+          // running a text as code is dangerous, so only real functions are accepted
+          console.error('waxed: behave("' + on + '") is a text with code. Write it as a function in your JavaScript.');
         } else {
           this.behaviors[on] = opt;
         }
@@ -2743,6 +2776,10 @@
 
 */
 
+    // It must be set before init(), because init() already runs commands.
+    // Otherwise pick() would create a second instance on the same element.
+    $(element).data('plugin_' + pluginName, this.api());
+
     this.init();
 
   }
@@ -2787,7 +2824,6 @@
               $(this).trigger(pluginName+'-instance-create', this.id);
               var o = new Plugin(this, options);
               //console.log(o);
-              $(this).data('plugin_' + pluginName, o.api());
               return o.api();
           } else {
               var o = $(this).data('plugin_' + pluginName);

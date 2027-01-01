@@ -40,6 +40,25 @@
 
     // Collapse white space between HTML elements in the resulting string.
     compact: false,
+//---------------------------------- NODELOGIC
+    // Data kept for widgets, until the template is placed in the page: {{@node}}
+    nodes: {},
+    nodeId: 0,
+
+    _keep: function(tree, path) {
+      Mark.nodeId++;
+      Mark.nodes[Mark.nodeId] = {tree: tree, path: path};
+      return String(Mark.nodeId);
+    },
+
+    // Give the kept data out, only once.
+    take: function(id) {
+      if (!Object.prototype.hasOwnProperty.call(Mark.nodes, id)) return null;
+      var node = Mark.nodes[id];
+      delete Mark.nodes[id];
+      return node;
+    },
+//-------------------------------
 
     _dot: function(str, arr, idx) {
       if (typeof idx == 'number') {
@@ -656,6 +675,9 @@
                 if (io.mark._isScalar(io._path_)) return io._path_;
                 return false;
                 break;
+              case '@node':
+                return io.mark._keep(xtree, io._path_);
+                break;
               case '@parts':
                 return 'parts';
                 return false;
@@ -770,13 +792,20 @@
           script = io.o[scriptid];
         }
       }
+      var list = xtree;
       xtree = helpersfunc(xtree);
       if (script) {
         if (io.mark._isArray(xtree)) {
           io['_length_'] = xtree.length;
           for (var i = 0; i < xtree.length; i++) {
             io['_index_'] = i;
-            io['_path_'] = io.mark._dot(_path_, _path_parts_, i);
+            // sort, reverse, limit...: the path must lead to the original place
+            var at = i;
+            if ((xtree !== list) && (io.mark._isArray(list))) {
+              at = list.indexOf(xtree[i]);
+              if (at < 0) at = i;
+            }
+            io['_path_'] = io.mark._dot(_path_, _path_parts_, at);
             io.tree = xtree[i];
             s += script(io);
             io.tree = xtree;
@@ -936,6 +965,7 @@
         _isScalar: this._isScalar,
         _isArray: this._isArray,
         _dot: this._dot,
+        _keep: this._keep,
         _Escape: this._Escape,
         _coerceToString: this._coerceToString
       }
@@ -1223,6 +1253,9 @@
   }
   // Exported api:
   window.Mark = {
+    take: function() {
+      return Mark.take.apply(Mark, arguments);
+    },
     render: function() {
       return Mark.render.apply(Mark, arguments);
     },
