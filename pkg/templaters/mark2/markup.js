@@ -631,6 +631,7 @@
     },
     x: function(path, io, flags) {
       var xtree = false;
+      var parent = io.tree;
       io._path_parts_ = [];
       if (typeof io.mark.globals[path] != 'undefined') {
         xtree = io.mark.globals[path];
@@ -638,6 +639,7 @@
 
       if (!xtree) {
         xtree = io.tree;
+        parent = xtree;
         var a = path.split('.');
         if (a[0].match(/^\:/)) {
           a[0] = a[0].replace(/^\:/, '');
@@ -647,7 +649,7 @@
         io._path_parts_ = a;
         for (var i = 0; i < a.length; i++) {
           var key = a[i];
-          if (key == '@current') {
+          if ((key == '@current') || ((path === '.') && (flags&(256|4)))) {
 
 
           } else if (key.match(/^(\@|\$|\!)/)) {
@@ -693,24 +695,32 @@
             };
 
           } else {
-            if (typeof xtree[key] == 'undefined') {
+            if ((xtree === null) || (typeof xtree[key] == 'undefined')) {
               //console.log('MISSED PATH', key);
               if (flags&256) {
-                return xtree;
+                io._path_parts_ = a.slice(0, i);
+                return this.n(xtree, io);
               };
               return false;
             }
+            parent = xtree;
             xtree = xtree[key];
           }
         };
       };
       if (flags&256) {
-        if (xtree === false) {
-          return true;
+        if ((!xtree) || ((io.mark._isArray(xtree)) && (xtree.length === 0))) {
+          io._path_parts_ = io._path_parts_.slice(0, -1);
+          return this.n(parent, io);
         }
         return false;
       };
       return xtree;
+    },
+    // {{^items}}: the value is empty, the block sees the same values as its neighbours
+    n: function(parent, io) {
+      if ((!parent) || (io.mark._isArray(parent))) return true;
+      return parent;
     },
     p: function(value, flags, io) {
       var s;
@@ -737,7 +747,7 @@
       var _partial_ = io['_partial_'];
       var origin = io.tree;
       var xtree = this.x(path, io, flags);
-      if (!xtree) {
+      if ((!xtree) && (xtree !== 0)) {
         io['_path_'] = _path_;
         io['_partial_'] = _partial_;
         return '';
@@ -827,14 +837,15 @@
       var _path_ = io['_path_'];
       var origin = io.tree;
       var xtree = this.x(path, io, flags);
-      if (!xtree) {
-        return '';
-      };
+      // null, false and missing values are tested as an empty text
+      if ((!xtree) && (xtree !== 0)) xtree = '';
       var _path_parts_ = io._path_parts_;
       //make test here
       var test = false;
       if ((helpersid) && (typeof io.o[helpersid] != 'undefined')) {
         test = io.o[helpersid](io)(xtree, io); //mark._pipe(xtree, filters.split('|'), io);
+      } else if (!helpersid) { // {{#if value}}
+        test = io.mark._isArray(xtree) ? (xtree.length > 0) : Mark.pipes.notempty(xtree);
       };
       xtree = origin;
       io['_path_'] = _path_;
@@ -1096,7 +1107,7 @@
       return new RegExp(pattern, "i").test(str) ? str : false;
     },
     notlike: function(str, pattern) {
-      return !Mark.pipes.like(str, pattern) ? str : false;
+      return Mark.pipes.like(str, pattern) === false ? str : false;
     },
     upcase: function(str) {
       return String(str).toUpperCase();
@@ -1165,10 +1176,10 @@
       return (+num) % (+n);
     },
     divisible: function(num, n) {
-      return num && (+num % n) === 0 ? num : false;
+      return (num || num === 0) && (+num % n) === 0 ? num : false;
     },
     even: function(num) {
-      return num && (+num & 1) === 0 ? num : false;
+      return (num || num === 0) && (+num & 1) === 0 ? num : false;
     },
     odd: function(num) {
       return num && (+num & 1) === 1 ? num : false;
